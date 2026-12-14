@@ -41,22 +41,16 @@ from dataset_foundation.reconstruction_validator import (
 from .conftest import points_arrays
 
 _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-_DEFAULT_CONFIG_PATH = "config/default.yaml"
+_DEFAULT_CONFIG_PATH = os.path.join(_REPO_ROOT, "config", "default.yaml")
 
 
 def _base_config() -> Config:
     """Load the default Configuration.
 
-    Input paths in the YAML are relative to the repository root, so the config
-    is loaded with the process CWD temporarily set there to satisfy the
-    path-existence validation performed by ``load_config``.
+    Only the parameters are needed, so the input-path existence check is
+    skipped: the raw scans under ``data/`` are not part of the repository.
     """
-    previous = os.getcwd()
-    try:
-        os.chdir(_REPO_ROOT)
-        return load_config(_DEFAULT_CONFIG_PATH)
-    finally:
-        os.chdir(previous)
+    return load_config(_DEFAULT_CONFIG_PATH, validate_paths=False)
 
 
 def _brute_force_nn(source: np.ndarray, target: np.ndarray) -> np.ndarray:
