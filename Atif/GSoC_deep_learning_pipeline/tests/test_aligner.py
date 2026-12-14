@@ -172,16 +172,10 @@ _DEFAULT_CONFIG_PATH = os.path.join(_REPO_ROOT, "config", "default.yaml")
 def _base_config() -> Config:
     """Load a realistic Config from config/default.yaml.
 
-    Input paths in the YAML are relative to the repository root, so the config
-    is loaded with the process CWD temporarily set there to satisfy the
-    path-existence validation performed by ``load_config``.
+    Only the parameters are needed, so the input-path existence check is
+    skipped: the raw scans under ``data/`` are not part of the repository.
     """
-    previous = os.getcwd()
-    try:
-        os.chdir(_REPO_ROOT)
-        return load_config(_DEFAULT_CONFIG_PATH)
-    finally:
-        os.chdir(previous)
+    return load_config(_DEFAULT_CONFIG_PATH, validate_paths=False)
 
 
 _cloud_seeds = st.integers(min_value=0, max_value=2**31 - 1)
