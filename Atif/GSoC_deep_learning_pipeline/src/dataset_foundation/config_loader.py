@@ -125,12 +125,17 @@ def _config_to_dict(config: Config) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
-def load_config(path: str) -> Config:
+def load_config(path: str, *, validate_paths: bool = True) -> Config:
     """Parse and validate a YAML configuration file into a :class:`Config`.
 
     Raises :class:`ConfigParseError` naming ``path`` if the file cannot be read
     or parsed, and :class:`ConfigValidationError` naming the offending parameter
     if a required key is missing or a value violates its constraint.
+
+    ``validate_paths`` controls the check that the input PLY files exist on
+    disk (Req 9.2). It defaults to ``True``; pass ``False`` when only the
+    parameters are needed (e.g. unit tests on synthetic clouds), since the raw
+    scans under ``data/`` are not distributed with the repository.
     """
     try:
         with open(path, "r", encoding="utf-8") as handle:
@@ -143,10 +148,10 @@ def load_config(path: str) -> Config:
             path, f"expected a mapping at the top level, got {type(raw).__name__}"
         )
 
-    return _config_from_dict(raw)
+    return _config_from_dict(raw, validate_paths=validate_paths)
 
 
-def _config_from_dict(raw: dict[str, Any]) -> Config:
+def _config_from_dict(raw: dict[str, Any], *, validate_paths: bool = True) -> Config:
     """Build a validated Config from a parsed mapping."""
     normal_raw = _require(raw, "normal_params", dict)
     normal_params = NormalEstimationParams(
@@ -203,7 +208,8 @@ def _config_from_dict(raw: dict[str, Any]) -> Config:
         image_height=_min_int(raw, "image_height", 1024),
     )
 
-    _validate_input_paths(config)
+    if validate_paths:
+        _validate_input_paths(config)
     return config
 
 
