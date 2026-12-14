@@ -56,9 +56,14 @@ def _make_cloud(n: int = 50, offset: float = 0.0, seed: int = 0) -> PointCloud:
     return PointCloud(points=points.astype(np.float64))
 
 
+_DEFAULT_CONFIG_PATH = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config", "default.yaml"
+)
+
+
 def _image_config(tmp_path, width: int = 1024, height: int = 1024) -> Config:
     """Load the default config and point it at ``tmp_path`` with 1024x1024 output."""
-    base = load_config("config/default.yaml")
+    base = load_config(_DEFAULT_CONFIG_PATH, validate_paths=False)
     return dataclasses.replace(
         base,
         image_output_path=str(tmp_path / "out.png"),

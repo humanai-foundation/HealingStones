@@ -94,7 +94,7 @@ _CONFIG_PATH = os.path.join(
 @pytest.fixture(scope="module")
 def base_config():
     """Load the default Configuration once for the module."""
-    return load_config(_CONFIG_PATH)
+    return load_config(_CONFIG_PATH, validate_paths=False)
 
 
 # Centering offsets may be zero or negative (Req 5.5), so allow the full range.

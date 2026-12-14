@@ -328,3 +328,24 @@ def test_config_validation_rejects_invalid_parameters(spec, data):
 
         named = str(getattr(exc_info.value, "parameter", ""))
         assert offending in named or offending in str(exc_info.value)
+
+
+def test_validate_paths_false_skips_missing_input_check(tmp_path):
+    """``validate_paths=False`` loads parameters even when the input PLYs are absent.
+
+    The raw scans under ``data/`` are not distributed with the repository, so
+    tests that only need the parameters must not depend on them. The default
+    (``validate_paths=True``) must still reject the missing paths.
+    """
+    cfg = yaml.safe_load((Path(__file__).parent.parent / "config" / "default.yaml").read_text())
+    cfg["full_model_path"] = str(tmp_path / "missing_full_model.ply")
+    cfg["fragment_paths"] = [str(tmp_path / "missing_fragment_1.ply")]
+    config_file = tmp_path / "config.yaml"
+    config_file.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+
+    with pytest.raises(ConfigValidationError):
+        load_config(str(config_file))
+
+    config = load_config(str(config_file), validate_paths=False)
+    assert config.full_model_path == cfg["full_model_path"]
+    assert config.fragment_paths == cfg["fragment_paths"]
