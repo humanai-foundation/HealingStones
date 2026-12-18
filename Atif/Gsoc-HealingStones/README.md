@@ -177,7 +177,97 @@ Latest reconstruction pipeline
 
 ## Getting Started
 
-## Project Structure
+### Prerequisites
+
+- Python 3.8 or newer
+- pip
+- Git
+- Windows, Linux, or macOS
+
+### Installation
+
+Clone the repository and enter the implementation directory:
+
+```bash
+git clone https://github.com/humanai-foundation/HealingStones.git
+cd HealingStones/Atif/Gsoc-HealingStones
+```
+
+### Set up a virtual environment
+
+**Windows PowerShell:**
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+**Linux/macOS:**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+### Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### Prepare input data
+
+Place your 3D fragment files in **PLY format** inside:
+
+```
+data/input/
+```
+
+The pipeline uses vertex colors to identify marked break surfaces. The current detection implementation has a minimum cluster-size threshold of 50 vertices by default. Ensure your input meshes contain sufficiently large colored regions.
+
+### Run the reconstruction pipeline
+
+From the implementation directory:
+
+```bash
+python main_pipeline.py data/input data/output
+```
+
+The command accepts an input directory and an output directory.
+
+### Supported command-line options
+
+```bash
+python main_pipeline.py data/input data/output --help
+```
+
+Additional options include:
+
+- `--min-similarity`: Set the minimum matching similarity threshold (default: 0.6).
+- `--color-tolerance`: Set the color detection tolerance (default: 0.3).
+- `--visualize-steps`: Enable step-by-step visualization.
+- `--no-reports`: Disable report generation.
+- `--contact-distance`: Set the target contact distance between surfaces in meters (default: 0.001 = 1 mm).
+
+### Example
+
+```bash
+python main_pipeline.py data/input data/output --min-similarity 0.6 --contact-distance 0.001
+```
+
+### Output
+
+The output directory is created automatically. Depending on the input data and detected matches, the pipeline can generate reconstruction results, visualization files, and reports.
+
+A successful program execution does not necessarily mean that fragments were matched. Check the pipeline logs for detected break surfaces, extracted features, and match results.
+
+### Troubleshooting
+
+- **No PLY files found**: Check that your input directory contains PLY files.
+- **No break surfaces detected**: Verify that the mesh contains the expected red, green, or blue vertex-color markings.
+- **Surface too small**: The current default minimum cluster size is 50 vertices. Check the colored region size and detection settings.
+- **No matches found**: Check the extracted features and similarity threshold. A lower threshold may increase candidate matches, but can also introduce false matches.
+- **Visualization window issues**: Check that your system supports Open3D graphical visualization.
 
 ```
 ├── main_pipeline.py           # End-to-end reconstruction orchestration
