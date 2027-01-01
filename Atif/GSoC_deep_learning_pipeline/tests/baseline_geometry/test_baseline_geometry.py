@@ -17,7 +17,7 @@ from baseline_geometry import descriptors as dm
 from baseline_geometry import registration as reg
 from baseline_geometry import retrieval as ret
 from baseline_geometry.config_loader import load_config, dump_config, Config
-from baseline_geometry.data_access import PatchTable, PairTable
+from baseline_geometry.data_access import FragmentCloud, PairTable, PatchTable, load_contact_region
 from baseline_geometry.errors import ConfigValidationError
 
 
@@ -218,6 +218,63 @@ def test_evaluate_pairs_separates_by_construction():
     res = ret.evaluate_pairs(pairs, desc, sample=0)
     assert res["n_pairs_evaluated"] == 2
     assert res["roc_auc"] == pytest.approx(1.0)
+
+
+# ---------------------------------------------------------------------------
+# Contact regions
+# ---------------------------------------------------------------------------
+def _contact_pair(contact_dir):
+    """Two fragments that share a wavy face, and the archive saved as ``a_b.npz``."""
+    rng = np.random.default_rng(0)
+    face = np.column_stack([rng.uniform(-10, 10, (400, 2)), np.zeros(400)])
+    face[:, 2] = 0.6 * np.sin(0.5 * face[:, 0]) * np.cos(0.4 * face[:, 1])
+
+    def fragment(name, n_body, z_low, z_high):
+        body = np.column_stack(
+            [rng.uniform(-10, 10, (n_body, 2)), rng.uniform(z_low, z_high, n_body)]
+        )
+        return FragmentCloud(name, np.vstack([body, face]), np.empty((0, 3)))
+
+    a, b = fragment("a", 900, -12, -3), fragment("b", 300, 3, 12)
+    idx_a, idx_b = np.arange(900, 1300), np.arange(300, 700)
+    np.savez(
+        contact_dir / "a_b.npz",
+        fragment_A_id=np.array("a"), fragment_B_id=np.array("b"),
+        contact_indices_A=idx_a, contact_indices_B=idx_b,
+        contact_points_A=a.points[idx_a], contact_points_B=b.points[idx_b],
+    )
+    return a, b
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_contact_region_follows_requested_order(tmp_path, reverse):
+    first, second = _contact_pair(tmp_path)
+    if reverse:
+        first, second = second, first
+    region = load_contact_region(str(tmp_path), first.fragment_id, second.fragment_id)
+
+    for side, cloud in (("A", first), ("B", second)):
+        assert region[f"fragment_{side}_id"] == cloud.fragment_id
+        np.testing.assert_allclose(
+            cloud.points[region[f"contact_indices_{side}"]],
+            region[f"contact_points_{side}"],
+        )
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_contact_registration_recovers_pose_in_either_order(tmp_path, reverse):
+    first, second = _contact_pair(tmp_path)
+    if reverse:
+        first, second = second, first
+    region = load_contact_region(str(tmp_path), first.fragment_id, second.fragment_id)
+    cfg = load_config(os.path.join(ROOT, "config", "baseline_geometry.yaml"))
+    T = reg.random_rigid_transform(20.0, 10.0, np.random.default_rng(3))
+
+    result = reg.register_pair_contact(first, second, T, region, cfg)
+
+    assert result.success
+    assert result.rotation_error_deg < 1.0
+    assert result.translation_error_mm < 1.0
 
 
 # ---------------------------------------------------------------------------
