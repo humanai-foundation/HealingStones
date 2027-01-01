@@ -198,7 +198,9 @@ def load_contact_region(contact_dir: str, fid_a: str, fid_b: str) -> Optional[di
 
     Returns a dict with ``contact_indices_A`` / ``contact_indices_B`` (indices
     into the respective fragment clouds) and the contact point coordinates, or
-    ``None`` if no archive exists for this ordering.
+    ``None`` if no archive exists for the pair. The ``A`` entries always belong
+    to ``fid_a`` and the ``B`` entries to ``fid_b``, whichever order the archive
+    was saved in.
     """
     path = os.path.join(contact_dir, f"{fid_a}_{fid_b}.npz")
     if not os.path.isfile(path):
@@ -206,11 +208,14 @@ def load_contact_region(contact_dir: str, fid_a: str, fid_b: str) -> Optional[di
         if not os.path.isfile(path):
             return None
     with np.load(path, allow_pickle=True) as data:
+        # An archive saved for (fid_b, fid_a) holds fid_b's side under "A".
+        reversed_order = str(data["fragment_A_id"].item()) == fid_b
+        a, b = ("B", "A") if reversed_order else ("A", "B")
         return {
-            "fragment_A_id": str(data["fragment_A_id"].item()),
-            "fragment_B_id": str(data["fragment_B_id"].item()),
-            "contact_indices_A": np.asarray(data["contact_indices_A"], dtype=np.int64),
-            "contact_indices_B": np.asarray(data["contact_indices_B"], dtype=np.int64),
-            "contact_points_A": np.asarray(data["contact_points_A"], dtype=np.float64),
-            "contact_points_B": np.asarray(data["contact_points_B"], dtype=np.float64),
+            "fragment_A_id": str(data[f"fragment_{a}_id"].item()),
+            "fragment_B_id": str(data[f"fragment_{b}_id"].item()),
+            "contact_indices_A": np.asarray(data[f"contact_indices_{a}"], dtype=np.int64),
+            "contact_indices_B": np.asarray(data[f"contact_indices_{b}"], dtype=np.int64),
+            "contact_points_A": np.asarray(data[f"contact_points_{a}"], dtype=np.float64),
+            "contact_points_B": np.asarray(data[f"contact_points_{b}"], dtype=np.float64),
         }
